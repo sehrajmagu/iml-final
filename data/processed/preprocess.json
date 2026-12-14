@@ -1,0 +1,97 @@
+{
+  "gap_cap": {
+    "gap_to_leader": 170.7026700000003,
+    "gap_ahead": 48.200495000000075
+  },
+  "median": {
+    "race_progress": 0.4716981132075472,
+    "lap_time_rel": 0.9912921439592972,
+    "s1_frac": 0.31646029079293964,
+    "s2_frac": 0.3841883406123025,
+    "s3_frac": 0.30349979428101215,
+    "gap_to_leader": 33.44300000000021,
+    "gap_ahead": 2.176499999999578,
+    "track_position": 10.0,
+    "pos_change": 0.0,
+    "grid_position": 11.0,
+    "tyre_life": 12.0,
+    "pit_stops": 1.0,
+    "stint_number": 2.0
+  },
+  "mean": {
+    "race_progress": 0.4830694034469794,
+    "lap_time_rel": 1.0124315906790515,
+    "s1_frac": 0.3054840075541935,
+    "s2_frac": 0.38289199549263353,
+    "s3_frac": 0.31123253911567755,
+    "gap_to_leader": 41.206540020358815,
+    "gap_ahead": 4.642952449845188,
+    "track_position": 9.678797132798914,
+    "pos_change": 0.019934682105441744,
+    "grid_position": 10.536115705984646,
+    "tyre_life": 13.363532256012215,
+    "pit_stops": 0.9644568859481698,
+    "stint_number": 2.0380455528693218
+  },
+  "std": {
+    "race_progress": 0.28422671313440157,
+    "lap_time_rel": 0.12192668192423849,
+    "s1_frac": 0.050261932955687864,
+    "s2_frac": 0.06418193208413946,
+    "s3_frac": 0.06289247877318042,
+    "gap_to_leader": 34.86284617655252,
+    "gap_ahead": 6.816372231124666,
+    "track_position": 5.368747723842766,
+    "pos_change": 0.9661231884852682,
+    "grid_position": 5.83638846846681,
+    "tyre_life": 9.231930177503264,
+    "pit_stops": 0.8492469979961085,
+    "stint_number": 0.8970143447347371
+  },
+  "vocabulary": {
+    "driver": {
+      "ALB": 1,
+      "ALO": 2,
+      "BOT": 3,
+      "DEV": 4,
+      "GAS": 5,
+      "HAM": 6,
+      "HUL": 7,
+      "LAT": 8,
+      "LEC": 9,
+      "MAG": 10,
+      "MSC": 11,
+      "NOR": 12,
+      "OCO": 13,
+      "PER": 14,
+      "RIC": 15,
+      "RUS": 16,
+      "SAI": 17,
+      "STR": 18,
+      "TSU": 19,
+      "VER": 20,
+      "VET": 21,
+      "ZHO": 22
+    },
+    "team": {
+      "Alpine": 1,
+      "Aston Martin": 2,
+      "Ferrari": 3,
+      "Haas F1 Team": 4,
+      "McLaren": 5,
+      "Mercedes": 6,
+      "Red Bull Racing": 7,
+      "Williams": 8,
+      "rb": 9,
+      "sauber": 10
+    },
+    "compound": {
+      "HARD": 1,
+      "INTERMEDIATE": 2,
+      "MEDIUM": 3,
+      "MISSING": 4,
+      "SOFT": 5,
+      "WET": 6
+    }
+  }
+}

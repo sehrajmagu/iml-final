@@ -1,0 +1,69 @@
+year,round,event,source,status,lap_rows,drivers,result_rows,total_laps,winner_laps,scheduled_laps
+2022,1,Bahrain Grand Prix,fastf1,ok,1125,20,20,57,57,57
+2022,2,Saudi Arabian Grand Prix,fastf1,ok,820,18,20,50,50,50
+2022,3,Australian Grand Prix,fastf1,ok,1045,20,20,58,58,58
+2022,4,Emilia Romagna Grand Prix,fastf1,ok,1132,20,20,63,63,63
+2022,5,Miami Grand Prix,fastf1,ok,1057,20,20,57,57,57
+2022,6,Spanish Grand Prix,fastf1,ok,1230,20,20,66,66,66
+2022,7,Monaco Grand Prix,fastf1,ok,1179,20,20,77,64,77
+2022,8,Azerbaijan Grand Prix,fastf1,ok,891,20,20,51,51,51
+2022,9,Canadian Grand Prix,fastf1,ok,1264,20,20,70,70,70
+2022,10,British Grand Prix,fastf1,ok,815,20,20,52,52,52
+2022,11,Austrian Grand Prix,fastf1,ok,1324,20,20,71,71,71
+2022,12,French Grand Prix,fastf1,ok,958,20,20,53,53,53
+2022,13,Hungarian Grand Prix,fastf1,ok,1383,20,20,70,70,70
+2022,14,Belgian Grand Prix,fastf1,ok,792,20,20,44,44,44
+2022,15,Dutch Grand Prix,fastf1,ok,1392,20,20,72,72,72
+2022,16,Italian Grand Prix,fastf1,ok,971,20,20,53,53,53
+2022,17,Singapore Grand Prix,fastf1,ok,945,20,20,61,59,61
+2022,18,Japanese Grand Prix,fastf1,ok,507,20,20,53,28,53
+2022,19,United States Grand Prix,fastf1,ok,992,20,20,56,56,56
+2022,20,Mexico City Grand Prix,fastf1,ok,1379,20,20,71,71,71
+2022,21,São Paulo Grand Prix,fastf1,ok,1259,20,20,71,71,71
+2022,22,Abu Dhabi Grand Prix,fastf1,ok,1117,20,20,58,58,58
+2023,1,Bahrain Grand Prix,openf1,ok,1058,20,20,57,57,57
+2023,2,Saudi Arabian Grand Prix,openf1,ok,944,20,20,50,50,50
+2023,3,Australian Grand Prix,openf1,ok,1003,20,20,58,58,58
+2023,4,Azerbaijan Grand Prix,openf1,ok,963,20,20,51,51,51
+2023,5,Miami Grand Prix,openf1,ok,1138,20,20,57,57,57
+2023,6,Monaco Grand Prix,openf1,ok,1515,20,20,78,78,78
+2023,7,Spanish Grand Prix,openf1,ok,1312,20,20,66,66,66
+2023,8,Canadian Grand Prix,openf1,ok,1317,20,20,70,70,70
+2023,9,Austrian Grand Prix,openf1,ok,1354,20,20,71,71,71
+2023,10,British Grand Prix,openf1,ok,973,20,20,52,52,52
+2023,11,Hungarian Grand Prix,openf1,ok,1255,20,20,70,70,70
+2023,12,Belgian Grand Prix,openf1,ok,817,20,20,44,44,44
+2023,13,Dutch Grand Prix,openf1,ok,1344,20,20,72,72,72
+2023,14,Italian Grand Prix,openf1,ok,949,19,20,51,51,51
+2023,15,Singapore Grand Prix,openf1,ok,1088,19,19,62,62,62
+2023,16,Japanese Grand Prix,openf1,ok,885,20,20,53,53,53
+2023,17,Qatar Grand Prix,openf1,ok,1007,19,20,57,57,57
+2023,18,United States Grand Prix,openf1,ok,1017,20,20,56,56,56
+2023,19,Mexico City Grand Prix,openf1,ok,1285,20,20,71,71,71
+2023,20,São Paulo Grand Prix,openf1,ok,1111,19,20,71,71,71
+2023,21,Las Vegas Grand Prix,openf1,ok,946,20,20,50,50,50
+2023,22,Abu Dhabi Grand Prix,openf1,ok,1158,20,20,58,58,58
+2024,1,Bahrain Grand Prix,openf1,ok,1129,20,20,57,57,57
+2024,2,Saudi Arabian Grand Prix,openf1,ok,902,20,20,50,50,50
+2024,3,Australian Grand Prix,openf1,ok,998,19,19,58,58,58
+2024,4,Japanese Grand Prix,openf1,ok,908,20,20,53,53,53
+2024,5,Chinese Grand Prix,openf1,ok,1033,20,20,56,56,56
+2024,6,Miami Grand Prix,openf1,ok,1111,20,20,57,57,57
+2024,7,Emilia Romagna Grand Prix,openf1,ok,1239,20,20,63,63,63
+2024,8,Monaco Grand Prix,openf1,ok,1237,20,20,78,78,78
+2024,9,Canadian Grand Prix,openf1,ok,1272,20,20,70,70,70
+2024,10,Spanish Grand Prix,openf1,ok,1310,20,20,66,66,66
+2024,11,Austrian Grand Prix,openf1,ok,1406,20,20,71,71,71
+2024,12,British Grand Prix,openf1,ok,961,19,20,52,52,52
+2024,13,Hungarian Grand Prix,openf1,ok,1356,20,20,70,70,70
+2024,14,Belgian Grand Prix,openf1,ok,842,20,20,44,44,44
+2024,15,Dutch Grand Prix,openf1,ok,1426,20,20,72,72,72
+2024,16,Italian Grand Prix,openf1,ok,1009,20,20,53,53,53
+2024,17,Azerbaijan Grand Prix,openf1,ok,975,20,20,51,51,51
+2024,18,Singapore Grand Prix,openf1,ok,1179,20,20,62,62,62
+2024,19,United States Grand Prix,openf1,ok,1059,20,20,56,56,56
+2024,20,Mexico City Grand Prix,openf1,ok,1216,20,20,71,71,71
+2024,21,São Paulo Grand Prix,openf1,ok,1136,18,20,69,69,69
+2024,22,Las Vegas Grand Prix,openf1,ok,940,20,20,50,50,50
+2024,23,Qatar Grand Prix,openf1,ok,944,20,20,57,57,57
+2024,24,Abu Dhabi Grand Prix,openf1,ok,1037,20,20,58,58,58
