@@ -207,7 +207,8 @@ def test_batch_shapes(split, use_tyre_pit):
         t = int(batch["lengths"].max())
         assert batch["x_seq"].shape == (b, t, features)
         assert batch["static"].shape == (b, len(config.STATIC_FEATURES))
-        for name in ("lengths", "driver_id", "team_id", "y", "race_index"):
+        for name in ("lengths", "driver_id", "team_id", "current_rank_norm", "y",
+                     "race_index"):
             assert batch[name].shape == (b,)
         assert batch["lengths"].min() >= 1
         assert batch["race_index"].unique().tolist() == list(range(len(items)))

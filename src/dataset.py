@@ -124,6 +124,19 @@ def build_sample(race, cutoff, seq_len=None, use_tyre_pit=True):
             "cutoff": cutoff, "use_tyre_pit": use_tyre_pit}
 
 
+def current_ranks(sample):
+    """Rank by laps completed, then by position. Retired drivers go to the back."""
+    static = sample["static"]
+    order = static.assign(
+        # only to separate cars with the same laps and the same position
+        last_end=[s["lap_end"].max() if len(s) else np.inf for s in sample["sequences"]]
+    ).sort_values(["retired_flag", "laps_down", "position_at_cutoff", "last_end"],
+                  kind="stable").index
+    ranks = np.empty(len(static), dtype=int)
+    ranks[order] = np.arange(1, len(static) + 1)
+    return ranks
+
+
 class Preprocessor:
     """Turn a readable sample into tensors, using only values fitted on 2022."""
 
@@ -175,6 +188,9 @@ class Preprocessor:
             "driver_id": torch.tensor(static["driver_id"].to_numpy(), dtype=torch.long),
             "team_id": torch.tensor(static["team_id"].to_numpy(), dtype=torch.long),
             "static": torch.tensor(static_array, dtype=torch.float32),
+            # current order as 0 (first) .. 1 (last), on the same scale as the target
+            "current_rank_norm": torch.tensor(
+                (current_ranks(sample) - 1) / (len(static) - 1), dtype=torch.float32),
             "y": torch.tensor(static["final_position"].to_numpy(), dtype=torch.float32),
         }
 
@@ -251,6 +267,8 @@ def collate_fn(items):
         "driver_id": torch.cat([item["driver_id"] for item in items]),  # [B]
         "team_id": torch.cat([item["team_id"] for item in items]),      # [B]
         "static": torch.cat([item["static"] for item in items]),        # [B, S]
+        "current_rank_norm": torch.cat(
+            [item["current_rank_norm"] for item in items]),              # [B]
         "y": torch.cat([item["y"] for item in items]),                  # [B]
         # which race each driver belongs to: 0, 0, ..., 1, 1, ...
         "race_index": torch.repeat_interleave(torch.arange(len(items)), sizes),  # [B]
@@ -275,7 +293,7 @@ def main():
         print(f"  {race.event} {race.year} at {p:.0%}, cutoff lap {cutoff_lap(race, p)}, "
               f"{len(race.drivers)} drivers")
     for name, tensor in batch.items():
-        print(f"  {name:<11}{str(list(tensor.shape)):<14}{tensor.dtype}")
+        print(f"  {name:<18}{str(list(tensor.shape)):<14}{tensor.dtype}")
     print("  lengths:   ", batch["lengths"].tolist())
     print("  race_index:", batch["race_index"].tolist())
     for flag in (True, False):

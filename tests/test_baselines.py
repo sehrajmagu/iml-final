@@ -87,7 +87,7 @@ def test_leader_is_first_and_retired_cars_are_last():
 def test_leader_winner_ranks_like_current_order():
     val = RaceDataset("val")
     model = baselines.LeaderWinner()
-    model.alpha = 0.7
+    model.alpha = dict.fromkeys(config.STAGES, 0.7)
     for k in range(len(val)):
         rank, prob = model.predict(val, k)
         assert (rank == baselines.predict_current_order(val, k)[0]).all()
@@ -102,3 +102,4 @@ def test_snapshot_is_the_last_step_of_the_sequence():
     features = len(val.preprocess.feature_names())
     assert rows.shape == (20, features + len(config.STATIC_FEATURES) + 2)
     assert (rows[3, :features] == item["x_seq"][3][-1].numpy()).all()
+    assert (baselines.snapshot(item, use_ids=False) == rows[:, :-2]).all()

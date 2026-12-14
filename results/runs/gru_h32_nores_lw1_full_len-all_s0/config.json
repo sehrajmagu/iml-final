@@ -1,0 +1,14 @@
+{
+  "features": "full",
+  "seq_len": "all",
+  "model": "gru",
+  "residual": false,
+  "hidden": 32,
+  "lambda_win": 1.0,
+  "seed": 0,
+  "parameters": 14986,
+  "epochs_run": 62,
+  "best_epoch": 52,
+  "best_val_mae": 2.4584,
+  "beta": 11.275
+}
