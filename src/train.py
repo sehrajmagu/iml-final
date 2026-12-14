@@ -32,9 +32,9 @@ RUNS_DIR = config.RESULTS_DIR / "runs"
 RACES_PER_BATCH = 4
 MAX_EPOCHS = 80
 PATIENCE = 10        # stop after this many epochs without a better val MAE
-LEARNING_RATE = 1e-3
-WEIGHT_DECAY = 1e-4
 GRAD_CLIP = 1.0
+DEFAULTS = {"cutoffs_per_race": config.RANDOM_CUTOFFS_PER_RACE, "weight_decay": 1e-4,
+            "dropout": 0.2, "lr": 1e-3, "beta_lr": None}
 
 
 def set_seed(seed):
@@ -42,24 +42,43 @@ def set_seed(seed):
     np.random.seed(seed)
     torch.manual_seed(seed)
     torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)  # same rounding on every machine; also fast enough
 
 
 def make_dataset(split, args):
     return RaceDataset(split, seq_len=None if args.seq_len == "all" else int(args.seq_len),
-                       use_tyre_pit=args.features == "full", seed=args.seed)
+                       use_tyre_pit=args.features == "full", seed=args.seed,
+                       cutoffs_per_race=args.cutoffs_per_race)
 
 
 def make_model(args, preprocess):
     return GRURanker(
         num_features=len(preprocess.feature_names(args.features == "full")),
         num_drivers=preprocess.num_drivers, num_teams=preprocess.num_teams,
-        hidden=args.hidden, cell=args.model, residual=args.residual)
+        hidden=args.hidden, cell=args.model, residual=args.residual,
+        use_ids=not args.no_ids, dropout=args.dropout)
+
+
+def make_optimizer(model, args):
+    """AdamW, optionally with a separate, faster learning rate for beta."""
+    groups = [{"params": [p for p in model.parameters() if p is not model.raw_beta]},
+              {"params": [model.raw_beta]}]
+    if args.beta_lr is not None:  # no weight decay: it would pull beta down
+        groups[1].update(lr=args.beta_lr, weight_decay=0.0)
+    return torch.optim.AdamW(groups, lr=args.lr, weight_decay=args.weight_decay)
 
 
 def run_name(args):
     parts = [args.model, f"h{args.hidden}", "res" if args.residual else "nores",
-             f"lw{args.lambda_win:g}", args.features, f"len-{args.seq_len}", f"s{args.seed}"]
-    return "_".join(parts)
+             f"lw{args.lambda_win:g}", args.features, f"len-{args.seq_len}"]
+    # The later options appear only if they differ from their default.
+    if args.no_ids:
+        parts.append("noids")
+    for flag, short in (("cutoffs_per_race", "c"), ("weight_decay", "wd"),
+                        ("dropout", "do"), ("lr", "lr"), ("beta_lr", "blr")):
+        if getattr(args, flag) != DEFAULTS[flag]:
+            parts.append(f"{short}{getattr(args, flag):g}")
+    return "_".join([*parts, f"s{args.seed}"])
 
 
 def train_epoch(model, loader, optimizer, lambda_win):
@@ -136,8 +155,7 @@ def train(args):
     set_seed(args.seed)
     train_data, val_data = make_dataset("train", args), make_dataset("val", args)
     model = make_model(args, train_data.preprocess)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE,
-                                  weight_decay=WEIGHT_DECAY)
+    optimizer = make_optimizer(model, args)
     shuffle = torch.Generator().manual_seed(args.seed)
     folder = RUNS_DIR / run_name(args)
     folder.mkdir(parents=True, exist_ok=True)
@@ -156,7 +174,7 @@ def train(args):
                         "train_win": train_win, "val_win": val_win,
                         "val_mae": val_mae, "beta": model.beta.item()})
         print(f"epoch {epoch:>2}  train loss {train_loss:.3f}  val loss {val_loss:.3f}  "
-              f"val MAE {val_mae:.3f}", flush=True)
+              f"val MAE {val_mae:.3f}  beta {model.beta.item():.2f}", flush=True)
         if val_mae < best_mae:
             best_mae, best_epoch = val_mae, epoch
             torch.save(model.state_dict(), folder / "best.pt")
@@ -202,6 +220,16 @@ def parse_args(arguments=None):
     parser.add_argument("--hidden", type=int, default=64)
     parser.add_argument("--lambda_win", type=float, default=0.5)
     parser.add_argument("--seed", type=int, default=config.SEED)
+    parser.add_argument("--no_ids", action="store_true",
+                        help="leave out the driver and team embeddings")
+    parser.add_argument("--cutoffs_per_race", type=int,
+                        help="random training cutoffs per race and epoch")
+    parser.add_argument("--weight_decay", type=float)
+    parser.add_argument("--dropout", type=float, help="between the two GRU layers")
+    parser.add_argument("--lr", type=float)
+    parser.add_argument("--beta_lr", type=float,
+                        help="separate learning rate for beta (default: same as --lr)")
+    parser.set_defaults(**DEFAULTS)
     parser.add_argument("--debug", action="store_true",
                         help="print the tensor shapes of one forward pass and stop")
     return parser.parse_args(arguments)

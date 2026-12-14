@@ -204,9 +204,10 @@ class RaceDataset(Dataset):
     cutoffs; call set_epoch(epoch) before every epoch to draw new ones.
     """
 
-    def __init__(self, split, seq_len=None, use_tyre_pit=True, seed=config.SEED):
+    def __init__(self, split, seq_len=None, use_tyre_pit=True, seed=config.SEED,
+                 cutoffs_per_race=config.RANDOM_CUTOFFS_PER_RACE):
         self.split, self.seq_len, self.use_tyre_pit = split, seq_len, use_tyre_pit
-        self.seed = seed
+        self.seed, self.cutoffs_per_race = seed, cutoffs_per_race
         self.races = load_races(config.SPLITS[split])
         self.preprocess = Preprocessor()
         self.cache = {}  # (race number, cutoff) -> encoded sample
@@ -233,7 +234,7 @@ class RaceDataset(Dataset):
             rng = np.random.default_rng([self.seed, epoch])
             for i, race in enumerate(self.races):
                 drawn = 0
-                while drawn < config.RANDOM_CUTOFFS_PER_RACE:
+                while drawn < self.cutoffs_per_race:
                     p = rng.uniform(*config.RANDOM_CUTOFF_RANGE)
                     if cutoff_time(race, p) is not None:  # otherwise draw again
                         self.items.append((i, p))

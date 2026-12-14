@@ -18,24 +18,27 @@ EMBEDDING_DIM = 4    # small: the boosted trees overfit on driver and team IDs
 ID_DROPOUT = 0.1     # share of IDs replaced by 0 (unknown) during training
 MLP_SIZE = 64
 NUM_LAYERS = 2
-DROPOUT = 0.2
+MLP_DROPOUT = 0.2
 INITIAL_BETA = 10.0  # starting sharpness of the winner probabilities
 
 
 class GRURanker(nn.Module):
     def __init__(self, num_features, num_drivers, num_teams, hidden=64,
-                 cell="gru", residual=False):
+                 cell="gru", residual=False, use_ids=True, dropout=0.2):
         super().__init__()
-        self.residual = residual
-        self.driver_embedding = nn.Embedding(num_drivers, EMBEDDING_DIM)
-        self.team_embedding = nn.Embedding(num_teams, EMBEDDING_DIM)
+        self.residual, self.use_ids = residual, use_ids
+        if use_ids:
+            self.driver_embedding = nn.Embedding(num_drivers, EMBEDDING_DIM)
+            self.team_embedding = nn.Embedding(num_teams, EMBEDDING_DIM)
         rnn = {"gru": nn.GRU, "lstm": nn.LSTM}[cell]
         self.rnn = rnn(num_features, hidden, num_layers=NUM_LAYERS,
-                       dropout=DROPOUT, batch_first=True)
+                       dropout=dropout, batch_first=True)
         # +1 for current_rank_norm
-        mlp_input = hidden + 2 * EMBEDDING_DIM + len(config.STATIC_FEATURES) + 1
+        mlp_input = hidden + len(config.STATIC_FEATURES) + 1
+        if use_ids:
+            mlp_input += 2 * EMBEDDING_DIM
         self.mlp = nn.Sequential(nn.Linear(mlp_input, MLP_SIZE), nn.ReLU(),
-                                 nn.Dropout(DROPOUT), nn.Linear(MLP_SIZE, 1))
+                                 nn.Dropout(MLP_DROPOUT), nn.Linear(MLP_SIZE, 1))
         if residual:
             # Start with a correction of exactly 0, i.e. at the current order.
             nn.init.zeros_(self.mlp[-1].weight)
@@ -76,16 +79,19 @@ class GRURanker(nn.Module):
         hidden = state[-1]
         show("hidden", hidden, "[B, H] top layer only: summary of the race so far")
 
-        driver = self.driver_embedding(self.drop_ids(batch["driver_id"]))
-        team = self.team_embedding(self.drop_ids(batch["team_id"]))
-        show("driver embedding", driver, "[B, E] learned numbers for the driver ID")
-        show("team embedding", team, "[B, E] learned numbers for the team ID")
+        parts = [hidden]
+        if self.use_ids:
+            driver = self.driver_embedding(self.drop_ids(batch["driver_id"]))
+            team = self.team_embedding(self.drop_ids(batch["team_id"]))
+            show("driver embedding", driver, "[B, E] learned numbers for the driver ID")
+            show("team embedding", team, "[B, E] learned numbers for the team ID")
+            parts += [driver, team]
         show("static", batch["static"], "[B, S] grid position, laps down, retired")
         rank = batch["current_rank_norm"]
         show("current_rank_norm", rank, "[B] current order, 0 = first, 1 = last")
 
-        joined = torch.cat([hidden, driver, team, batch["static"], rank[:, None]], dim=1)
-        show("joined", joined, "[B, H + E + E + S + 1] everything about one driver")
+        joined = torch.cat([*parts, batch["static"], rank[:, None]], dim=1)
+        show("joined", joined, "[B, H + (E + E) + S + 1] everything about one driver")
         score = self.mlp(joined).squeeze(1)
         if self.residual:  # the network only learns a correction
             score = rank + score

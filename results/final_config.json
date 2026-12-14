@@ -1,0 +1,39 @@
+{
+  "setting": "ids, hidden 64, lambda 0.5",
+  "args": {
+    "features": "full",
+    "seq_len": "all",
+    "model": "gru",
+    "residual": false,
+    "hidden": 64,
+    "lambda_win": 0.5,
+    "no_ids": false,
+    "cutoffs_per_race": 16,
+    "weight_decay": 0.001,
+    "dropout": 0.3,
+    "lr": 0.0005,
+    "beta_lr": 0.01
+  },
+  "flags": [
+    "--hidden",
+    "64",
+    "--lambda_win",
+    "0.5",
+    "--cutoffs_per_race",
+    "16",
+    "--weight_decay",
+    "1e-3",
+    "--dropout",
+    "0.3",
+    "--lr",
+    "5e-4",
+    "--beta_lr",
+    "1e-2"
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "reason": "Lowest mean validation MAE: ids, hidden 64, lambda 0.5 (2.418). Settings within 0.02 of it: ids, hidden 64, lambda 0.5 (2.418); ids, hidden 64, lambda 1 (2.435). Among these the simplest was chosen (no IDs before IDs, then the smaller hidden size): ids, hidden 64, lambda 0.5, with MAE 2.418 \u00b1 0.040 over 3 seeds. For comparison: tuned trees 2.333, current order 2.378, reference (round 1 best) 2.459."
+}

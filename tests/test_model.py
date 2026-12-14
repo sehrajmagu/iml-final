@@ -30,7 +30,7 @@ def build(*flags, preprocess=None):
 
 
 @pytest.mark.parametrize("flags", [
-    [], ["--residual"], ["--model", "lstm"], ["--hidden", "32"]])
+    [], ["--residual"], ["--model", "lstm"], ["--hidden", "32"], ["--no_ids"]])
 def test_one_score_per_driver(data, batch, flags):
     score = build(*flags, preprocess=data.preprocess)(batch)
     assert score.shape == batch["y"].shape and torch.isfinite(score).all()
@@ -59,6 +59,30 @@ def test_a_race_is_scored_the_same_alone_and_in_a_batch(data, batch):
 def test_residual_model_starts_at_the_current_order(data, batch):
     model = build("--residual", preprocess=data.preprocess)
     assert torch.equal(model(batch), batch["current_rank_norm"])
+
+
+def test_without_ids_the_scores_do_not_depend_on_them(data, batch):
+    other = {**batch, "driver_id": batch["driver_id"].flip(0),
+             "team_id": batch["team_id"].flip(0)}
+    model = build("--no_ids", preprocess=data.preprocess)
+    assert not hasattr(model, "driver_embedding")
+    assert torch.equal(model(batch), model(other))
+    with_ids = build(preprocess=data.preprocess)
+    assert not torch.equal(with_ids(batch), with_ids(other))
+
+
+def test_beta_has_its_own_learning_rate(data):
+    args = train.parse_args(["--beta_lr", "0.01", "--lr", "0.0005"])
+    model = train.make_model(args, data.preprocess)
+    rest, beta = train.make_optimizer(model, args).param_groups
+    assert beta["params"] == [model.raw_beta] and beta["lr"] == 0.01
+    assert rest["lr"] == 0.0005
+    assert len(rest["params"]) + 1 == len(list(model.parameters()))
+
+
+def test_cutoffs_per_race():
+    data = train.make_dataset("train", train.parse_args(["--cutoffs_per_race", "16"]))
+    assert len(data) == len(data.fixed) + 16 * len(data.races)
 
 
 def test_id_dropout_only_during_training(data):
