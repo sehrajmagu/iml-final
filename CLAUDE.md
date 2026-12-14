@@ -31,6 +31,12 @@ Split by season: train on 2022, validate on 2023, test on 2024.
 - `sc_flag` is 1 if a safety car, VSC or red flag was active at any moment of the lap.
 - Renamed teams share one ID (`TEAM_LINEAGE`).
 
+### Samples
+- `src/dataset.py` builds all samples: one item is one race at one cutoff. Only
+  completed laps enter a sequence.
+- A driver is flagged as retired once the leader has completed 3 laps since the
+  driver's last one (chosen on 2022). Never use the result `Status` for this.
+
 ### Non-starters
 - Drop drivers who did not start (classified "W", or no laps at all) from all
   samples. Load races with `src/race_data.py`, which does this.

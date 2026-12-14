@@ -133,3 +133,20 @@ CATEGORICAL_FEATURES = [  # stored as integer IDs, 0 = not seen in 2022
     "team",
     "compound",
 ]
+
+# One value per driver and sample (not per lap), built in src/dataset.py.
+STATIC_FEATURES = [
+    "grid_position",      # taken out of the lap sequence, where it never changes
+    "laps_down",          # laps the leader has completed minus the driver's laps
+    "retired_flag",       # 1 if the driver has stopped completing laps
+]
+
+# Removed from the model input in the RQ3 ablation (use_tyre_pit=False).
+TYRE_PIT_FEATURES = [
+    "compound", "tyre_life", "tyre_missing", "pit_in_lap", "pit_out_lap",
+    "pit_stops", "stint_number",
+]
+
+# Random training cutoffs, drawn again every epoch next to the fixed STAGES.
+RANDOM_CUTOFFS_PER_RACE = 4
+RANDOM_CUTOFF_RANGE = (0.05, 0.90)
