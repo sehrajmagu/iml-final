@@ -34,7 +34,7 @@ a single test on 2024.
 ### Sources, and why they were mixed
 
 FastF1 downloads timing data from Formula 1's archive, which has required a paid
-F1TV account since October 2026. FastF1's free mirror still holds 2022, so 2022
+F1TV account since October 2026 ([FastF1 issue #978](https://github.com/theOehrly/Fast-F1/issues/978)). FastF1's free mirror still holds 2022, so 2022
 comes from FastF1. 2023 and 2024 come from the free OpenF1 API, converted to
 exactly the same files: same columns, units and meaning. Grid positions come from
 Jolpica, the source behind FastF1's results, in all three seasons.
@@ -90,7 +90,7 @@ after the finish are removed.
 *Source: `results/source_consistency.md`.*
 
 Laps that do not show pace are set to missing with a flag rather than clipped:
-red-flag laps and laps slower than twice the driver's median *of his earlier laps*.
+red-flag laps and laps slower than twice the median of the driver's earlier laps.
 In total 139 (2022), 269 (2023) and 157 (2024) lap times are missing after this,
 0.59%, 1.10% and 0.59% of laps (`data_report.md`). Tyre data missing for a whole
 stint is flagged on 586 laps in 2022, 0 in 2023 and 2 in 2024.
@@ -148,6 +148,45 @@ retired flag) and the driver's current rank, and a small MLP turns this into one
 score per driver. Sorting the scores of one race gives the predicted order, and
 softmax(-beta x score) gives the winning probabilities.
 
+**Reading a sequence.** For one driver, lap t has a feature vector x_t (24
+numbers). The GRU keeps a hidden state h_t of 64 numbers and updates it once per
+lap from the previous state and the new lap (PyTorch's formulation, sigma = the
+logistic function, ⊙ = element-wise product):
+
+$$
+\begin{aligned}
+z_t &= \sigma(W_z x_t + U_z h_{t-1} + b_z) && \text{update gate} \\
+r_t &= \sigma(W_r x_t + U_r h_{t-1} + b_r) && \text{reset gate} \\
+n_t &= \tanh\big(W_n x_t + r_t \odot (U_n h_{t-1}) + b_n\big) && \text{candidate state} \\
+h_t &= (1 - z_t) \odot n_t + z_t \odot h_{t-1}
+\end{aligned}
+$$
+
+The update gate decides how much of the old state is kept, the reset gate how much
+of it is used to build the candidate. The second layer runs the same update on the
+first layer's h_t. Because every h_t depends only on h_{t-1} and lap t, the last
+state h_T is a summary of the whole race of that driver up to the cutoff, and
+nothing later. Sequences have different lengths, so a batch is padded with zeros;
+packing (`pack_padded_sequence`) hands the GRU only the real laps of each driver,
+so h_T is taken after the driver's own last lap and padded steps are never read.
+
+**Why a GRU.** An LSTM has one more gate and a separate cell state, so about a
+third more recurrent parameters, which matters with 22 training races. The code
+supports `--model lstm`, but the LSTM was not tuned or evaluated. A Transformer
+learns which laps to attend to from data and usually needs far more sequences than
+the 438 driver-races of 2022. Whether a sequence model is needed at all is
+what the tree baseline tests: it sees only the last lap.
+
+**Tensor shapes** for one batch (B = drivers of all races in the batch, T = laps of
+the longest sequence; from `python -m src.train --debug`):
+
+- `x_seq [B, T, 24]`: the laps of every driver, zero-padded to T.
+- `lengths [B]`: the number of real laps of each driver, used for packing.
+- `driver_id, team_id [B]`: integer IDs for the embeddings (0 = unknown).
+- `static [B, 3]`: grid position, laps down, retired flag.
+- `hidden [B, 64]`: the top layer's last state h_T of each driver.
+- `score [B]`: one number per driver; lowest = predicted winner.
+
 **Loss.** The mean squared error between the score and the final position scaled
 to 0 (winner) .. 1 (last), plus lambda times the cross-entropy of the winning
 probabilities within each race against the real winner. Beta is a learnable
@@ -156,12 +195,18 @@ positive temperature (softplus) with its own learning rate.
 **Hyperparameters** (`results/final_config.json`): hidden size 64, lambda 0.5,
 AdamW with learning rate 5e-4 and weight decay 1e-3 (1e-2 for beta), dropout 0.3
 between the GRU layers, and 16 random training cutoffs per race and epoch on top
-of the four fixed stages. With only 22 training races the model overfits within a
-few epochs, so the choices aim at regularisation: small embeddings, ID dropout to
+of the four fixed stages. With only 22 training races the model overfits quickly
+(training curve of the frozen model, seed 0, below). The validation loss is lowest
+at epoch 1 and then rises, because the winner term grows (0.253 at epoch 1, 0.819
+at epoch 23) while the MSE term keeps falling (0.057 to 0.036); the validation MAE
+is best at epoch 23 (2.383), which early stopping on MAE keeps. The choices
+therefore aim at regularisation: small embeddings, ID dropout to
 the unknown ID during training (which also trains the embedding used for drivers
 who did not race in 2022), strong weight decay, many random cutoffs as data
 augmentation, and early stopping on the 2023 MAE. Lambda 0.5 and hidden size 64
 were chosen on 2023, IDs on over IDs off by the rule above.
+
+![Training curve of the frozen model, seed 0](figures/train_curves.png)
 
 ## 5. Baselines
 
