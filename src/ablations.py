@@ -1,6 +1,7 @@
 """RQ3 ablations: the frozen model with less input, seeds 0, 1, 2.
 
 Run:  python -m src.ablations
+      python -m src.ablations --include-a    (also retrain A, e.g. from scratch)
 
     A  full features, all laps        (the frozen model, already trained)
     B  no tyre/pit features, all laps
@@ -10,6 +11,7 @@ Run:  python -m src.ablations
 Every run trains on 2022 and stops early on 2023. Writes results/ablations_val.csv.
 """
 
+import argparse
 import json
 from concurrent.futures import ProcessPoolExecutor
 
@@ -36,12 +38,17 @@ def frozen_flags():
 
 
 def main():
-    # A was trained in src/tune_final.py with the same flags, so it is not run again.
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--include-a", action="store_true",
+                        help="also train A (normally trained by src/tune_final.py)")
+    include_a = parser.parse_args().include_a
     jobs = [(name, [*frozen_flags(), *flags], seed)
-            for name, flags in VARIANTS.items() if name != "A" for seed in SEEDS]
+            for name, flags in VARIANTS.items() if include_a or name != "A"
+            for seed in SEEDS]
     with ProcessPoolExecutor(PARALLEL_RUNS) as pool:
         rows = list(pool.map(one_run, jobs))
     runs = pd.DataFrame(rows).rename(columns={"setting": "variant"})
+    runs = runs[runs["variant"] != "A"]  # the file has always held B, C and D
     runs.round(4).to_csv(OUTPUT_PATH, index=False)
     print(runs.groupby("variant")[["mae_mean", "best_epoch"]].agg(["mean", "std"]).round(3))
 
