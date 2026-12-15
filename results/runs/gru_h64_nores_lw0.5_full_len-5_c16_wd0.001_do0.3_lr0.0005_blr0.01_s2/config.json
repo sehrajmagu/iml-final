@@ -1,0 +1,20 @@
+{
+  "features": "full",
+  "seq_len": "5",
+  "model": "gru",
+  "residual": false,
+  "hidden": 64,
+  "lambda_win": 0.5,
+  "seed": 2,
+  "no_ids": false,
+  "cutoffs_per_race": 16,
+  "weight_decay": 0.001,
+  "dropout": 0.3,
+  "lr": 0.0005,
+  "beta_lr": 0.01,
+  "parameters": 47370,
+  "epochs_run": 31,
+  "best_epoch": 21,
+  "best_val_mae": 2.4267,
+  "beta": 19.375
+}
