@@ -48,9 +48,9 @@ INK, MUTED, GRID = "#191919", "#666666", "#e5e5e5"
 
 # --- Scoring -------------------------------------------------------------------------
 
-def score_gru(variant, seed, split):
-    """Per-race metrics of one trained GRU on one split."""
-    args = parse_args([*frozen_flags(), *VARIANTS[variant], "--seed", str(seed)])
+def gru_predictor(flags, seed, split):
+    """Load one trained GRU. Return (dataset, predict) for one split."""
+    args = parse_args([*frozen_flags(), *flags, "--seed", str(seed)])
     data = make_dataset(split, args)
     model = make_model(args, data.preprocess)
     model.load_state_dict(torch.load(RUNS_DIR / run_name(args) / "best.pt"))
@@ -60,13 +60,19 @@ def score_gru(variant, seed, split):
     def predict(_, index):
         return ranks_from_scores(scores[index]), softmax(-beta * scores[index])
 
+    return data, predict
+
+
+def score_gru(variant, seed, split):
+    """Per-race metrics of one trained GRU on one split."""
+    data, predict = gru_predictor(VARIANTS[variant], seed, split)
     return evaluate(predict, data).assign(
         run=f"GRU ({variant})" if variant == "A" else variant,
         config=f"{variant}: {DESCRIPTIONS[variant]}", seed=seed)
 
 
-def score_baselines(split):
-    """Per-race metrics of the four baselines, refitted on 2022."""
+def baseline_predictors(split):
+    """Refit the four baselines on 2022. Return (dataset, {name: predict})."""
     train, data = RaceDataset("train"), RaceDataset(split)
     leader = baselines.LeaderWinner().fit(train)
     tuning = pd.read_csv(baselines.TUNING_PATH)
@@ -79,6 +85,12 @@ def score_baselines(split):
     models = {"current order": baselines.predict_current_order,
               "grid order": baselines.predict_grid_order,
               "leader-winner": leader.predict, "tuned trees": trees.predict}
+    return data, models
+
+
+def score_baselines(split):
+    """Per-race metrics of the four baselines, refitted on 2022."""
+    data, models = baseline_predictors(split)
     return pd.concat([evaluate(predict, data).assign(run=name, config=name, seed=np.nan)
                       for name, predict in models.items()], ignore_index=True)
 
