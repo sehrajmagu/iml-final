@@ -262,7 +262,9 @@ def collate_fn(items):
     sequences = [seq for item in items for seq in item["x_seq"]]  # B tensors [laps, F]
     sizes = torch.tensor([len(item["y"]) for item in items])      # drivers per race
     return {
-        # zeros are added after the last lap of the shorter sequences
+        # Zeros are added after the last lap of the shorter sequences, so that the
+        # batch fits in one tensor [B, T, F]. The model packs the sequences using
+        # `lengths`, so the GRU never reads these zeros.
         "x_seq": pad_sequence(sequences, batch_first=True),        # [B, T, F]
         "lengths": torch.tensor([len(seq) for seq in sequences]),  # [B]
         "driver_id": torch.cat([item["driver_id"] for item in items]),  # [B]

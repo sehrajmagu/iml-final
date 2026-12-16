@@ -279,11 +279,12 @@ still includes zero.
 
 ![Spearman per stage](figures/rq2_stage_spearman.png)
 
-Every model except the grid order improves as the race goes on, but the current
-order improves fastest: its MAE falls from 2.481 at 10% to 1.126 at 75%, the
-GRU's from 2.766 to 1.630. The GRU's disadvantage against the current order is
-therefore largest at 75% (0.503 places). The GRU comes closest at 25%, the one
-stage where it is level with the current order.
+Every model except the grid order improves from 25% onwards. The current order
+dips between 10% and 25% (MAE 2.481 to 2.581), then improves fastest: its MAE
+falls to 1.126 at 75%, while the GRU's falls from 2.766 at 10% to 1.630. The
+GRU's disadvantage against the current order is therefore largest at 75% (0.503
+places). It comes closest at 25%, the one stage where it is level with the
+current order, partly because the current order is at its worst there.
 
 ![Winner per stage](figures/rq2_winner.png)
 

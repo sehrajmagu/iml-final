@@ -20,7 +20,7 @@ import argparse
 import json
 
 import matplotlib
-matplotlib.use("Agg")
+matplotlib.use("Agg")  # draw into files only, never open a window
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -50,10 +50,16 @@ INK, MUTED, GRID = "#191919", "#666666", "#e5e5e5"
 
 def gru_predictor(flags, seed, split):
     """Load one trained GRU. Return (dataset, predict) for one split."""
+    
+    # Rebuild the model with the frozen settings (plus the variant's flags) and
+    # load the weights of its best epoch. Nothing is trained here.
     args = parse_args([*frozen_flags(), *flags, "--seed", str(seed)])
     data = make_dataset(split, args)
     model = make_model(args, data.preprocess)
     model.load_state_dict(torch.load(RUNS_DIR / run_name(args) / "best.pt"))
+    
+    # Scores of every race and stage; predict() turns one of them into ranks and
+    # winning probabilities when evaluate() asks for it.
     scores, _ = predict_all(model, data, args.lambda_win)
     beta = model.beta.item()
 
@@ -65,6 +71,8 @@ def gru_predictor(flags, seed, split):
 
 def score_gru(variant, seed, split):
     """Per-race metrics of one trained GRU on one split."""
+   
+    # A is the frozen model; B, C and D are the RQ3 ablations.
     data, predict = gru_predictor(VARIANTS[variant], seed, split)
     return evaluate(predict, data).assign(
         run=f"GRU ({variant})" if variant == "A" else variant,
@@ -75,6 +83,8 @@ def baseline_predictors(split):
     """Refit the four baselines on 2022. Return (dataset, {name: predict})."""
     train, data = RaceDataset("train"), RaceDataset(split)
     leader = baselines.LeaderWinner().fit(train)
+    # The tree settings were chosen on 2023 (trees_tuning.csv); here the trees are
+    # only refitted on 2022 with those settings.
     tuning = pd.read_csv(baselines.TUNING_PATH)
     chosen = tuning[tuning["chosen"]].iloc[0]
     trees = baselines.BoostedTrees(
@@ -98,6 +108,7 @@ def score_baselines(split):
 def per_stage(per_race):
     """Mean over races for every run, seed and stage."""
     keys = ["run", "config", "seed", "stage"]
+    # dropna=False keeps the baselines, whose seed is empty (NaN).
     table = per_race.groupby(keys, dropna=False)[METRICS].mean()
     table["n_races"] = per_race.groupby(keys, dropna=False).size()
     return table.reset_index().rename(columns=CSV_NAMES)
@@ -115,6 +126,7 @@ def paired_differences(per_race, baseline):
 
     The GRU MAE of a race is the mean over the three seeds.
     """
+    # Average the GRU over its seeds, then subtract the baseline race by race.
     gru = (per_race[per_race["run"] == "GRU (A)"]
            .groupby(["event", "stage"])["mae"].mean())
     other = per_race[per_race["run"] == baseline].set_index(["event", "stage"])["mae"]
@@ -124,22 +136,29 @@ def paired_differences(per_race, baseline):
 def bootstrap_ci(values, rng):
     """95% interval of the mean, resampling races with replacement."""
     values = np.asarray(values)
+    
+    # Each row of picks is one resample: as many races as we have, drawn with
+    # replacement. The interval is the 2.5% and 97.5% points of their means.
     picks = rng.integers(0, len(values), size=(BOOTSTRAP_SAMPLES, len(values)))
     return np.percentile(values[picks].mean(axis=1), [2.5, 97.5])
 
 
 def rq1_table(per_race):
     """Mean MAE difference with bootstrap CI and Wilcoxon p, per stage and pooled."""
-    rng = np.random.default_rng(config.SEED)
+    rng = np.random.default_rng(config.SEED)  # fixed seed: the same intervals every run
     rows = []
     for baseline in ("current order", "tuned trees"):
         diff = paired_differences(per_race, baseline)
+        
         # Pooled: first average the stages of each race, so a race is one unit.
         groups = [*((STAGE_NAMES[p], diff[diff["stage"] == p]["difference"])
                     for p in config.STAGES),
                   ("pooled", diff.groupby("event")["difference"].mean())]
         for name, values in groups:
             low, high = bootstrap_ci(values, rng)
+            
+            # Wilcoxon signed-rank: are the per-race differences centred on 0?
+            # It does not assume a normal distribution, which matters with 24 races.
             rows.append({"comparison": f"GRU minus {baseline}", "stage": name,
                          "races": len(values), "mean difference": values.mean(),
                          "95% CI low": low, "95% CI high": high,
@@ -151,6 +170,7 @@ def rq1_table(per_race):
 # --- Tables for the summary -------------------------------------------------------------
 
 def mean_std(mean, std, digits=3):
+    # "2.238 ± 0.109" for the GRU (3 seeds), "1.993" for a baseline (one fit).
     return f"{mean:.{digits}f}" if pd.isna(std) else f"{mean:.{digits}f} ± {std:.{digits}f}"
 
 
@@ -170,6 +190,7 @@ def metric_table(summary, pooled, metric, runs):
 
 
 def markdown(df, digits=3):
+    # Write a DataFrame as a Markdown table, for summary_test.md.
     def text(v):
         return f"{v:.{digits}f}" if isinstance(v, float) else str(v)
     df = df.reset_index()
@@ -263,12 +284,17 @@ def make_figures(summary):
 # --- Main --------------------------------------------------------------------------------
 
 def collect(split):
+    # Per-race metrics of every GRU (A-D, all seeds) and every baseline on one split.
     gru = [score_gru(v, s, split) for v in VARIANTS for s in SEEDS]
     return pd.concat([*gru, score_baselines(split)], ignore_index=True)
 
 
 def check():
     """Score 2023 and compare with the numbers saved during training and tuning."""
+    
+    # Dry run on 2023. If the loaded models and refitted baselines do not give the
+    # numbers saved during training and tuning, something has changed since, and
+    # the 2024 test must not be run.
     per_race = collect("val")
     table = per_stage(per_race)
     worst = 0.0
@@ -294,6 +320,8 @@ def check():
 
 
 def main():
+    # The one-time test: score every model on 2024 (and the ablations on 2023),
+    # save the tables, then write summary_test.md and the figures.
     per_race_test = collect("test")
     per_race_val = pd.concat([score_gru(v, s, "val") for v in VARIANTS for s in SEEDS],
                              ignore_index=True)
@@ -389,12 +417,15 @@ from training only. D sees at most 5 of those laps.
 
 
 def max_laps_at(stage):
+    # Longest sequence at a stage of 2024, quoted in the summary to explain why A
+    # and C get the same input at 10%.
     data = RaceDataset("test")
     return max(len(seq) for k, (_, p) in enumerate(data.fixed) if p == stage
                for seq in data.sample(k)["sequences"])
 
 
 if __name__ == "__main__":
+    # --check runs the 2023 dry run; without it, the one-time 2024 test.
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true",
                         help="reproduce the saved 2023 numbers; touches no 2024 data")

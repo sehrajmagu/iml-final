@@ -89,9 +89,14 @@ def train_epoch(model, loader, optimizer, lambda_win):
         score = model(batch)
         loss, mse, winner = ranking_loss(score, batch, model.beta, lambda_win)
         optimizer.zero_grad()
+        # Training step: compute the gradient of the loss for every weight, clip
+        # their total size to GRAD_CLIP against exploding gradients, then let AdamW
+        # update the weights.
         loss.backward()  # gradients flow back through the MLP and all laps
         torch.nn.utils.clip_grad_norm_(model.parameters(), GRAD_CLIP)
         optimizer.step()
+        # Keep this batch's losses as plain numbers. Their mean over the epoch is
+        # only recorded (history, curves); it does not affect training.
         totals.append([loss.item(), mse.item(), winner.item()])
     return np.mean(totals, axis=0)
 
@@ -160,14 +165,19 @@ def train(args):
     folder = RUNS_DIR / run_name(args)
     folder.mkdir(parents=True, exist_ok=True)
 
+    # Nothing has been trained yet: no best MAE so far (infinity), no best epoch.
     history, best_mae, best_epoch = [], np.inf, 0
     for epoch in range(1, MAX_EPOCHS + 1):
         train_data.set_epoch(epoch)  # new random cutoffs
+
         loader = DataLoader(train_data, batch_size=RACES_PER_BATCH, shuffle=True,
                             collate_fn=collate_fn, generator=shuffle)
+
         train_loss, train_mse, train_win = train_epoch(
             model, loader, optimizer, args.lambda_win)
+
         table, (val_loss, val_mse, val_win) = score_model(model, val_data, args.lambda_win)
+
         val_mae = table["mae"].mean()
         history.append({"epoch": epoch, "train_loss": train_loss, "val_loss": val_loss,
                         "train_mse": train_mse, "val_mse": val_mse,
